@@ -59,20 +59,40 @@ interface so a model deprecation is a one-file change.
 
 ## Quickstart
 
-```bash
-uv sync                     # or: pip install -e ".[dev]"
-uv run pytest               # the deterministic core is fully testable offline
-```
-
-Pack a directory of chroma-background frames into a sheet + manifest — no API
-key, no network:
+Needs [uv](https://docs.astral.sh/uv/) and Python 3.11+. No API key, no network.
 
 ```bash
-uv run sprite-a-matic pack frames/ --state walk_s --fps 12 --loop -o out/cow/
+uv sync --extra dev
+uv run pytest                                        # 48 tests, ~0.2s
+uv run python examples/make_demo_frames.py demo/     # stand-in for a model
+uv run sprite-a-matic pack demo/walk --state walk_s --fps 12 -o demo/out
 ```
 
-Produces `out/cow/sheet.png`, `manifest.json`, `sheet.aseprite.json`, and QA
-artifacts.
+That writes `demo/out/sheet.png`, `manifest.json`, `sheet.aseprite.json`, and
+`provenance.json`.
+
+`examples/make_demo_frames.py` exists because stages 1-3 are not implemented
+yet — it produces exactly what a `MotionProvider` is contracted to return
+(ordered frames on flat magenta), so the offline half can be run and judged
+today. Its shapes are crude on purpose but its *properties* are not: feathered
+edges standing in for fur, a torso that must not drift, and feet on a constant
+row.
+
+To pack several states into one atlas, use the Python API — the CLI does one
+state per invocation:
+
+```python
+from spritestudio.core import StateInput, normalize_state, pack, unmix_chroma, write_sheet
+
+states = {}
+for name, frames, fps in [("walk_s", walk_rgb, 12), ("idle_s", idle_rgb, 6)]:
+    keyed = [unmix_chroma(f[..., :3]) for f in frames]
+    norm = normalize_state(keyed, anchor_mode="locked")
+    states[name] = StateInput(norm.frames, norm.pivots, fps=fps, loop=True)
+
+sheet, manifest = pack(states, asset_id="cow_hereford", pixels_per_unit=64)
+write_sheet(sheet, "out/cow"); manifest.write("out/cow")
+```
 
 ## Output contract
 
