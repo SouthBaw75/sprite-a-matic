@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Tool output and cache
+out/
+.spritecache/
+
+# Never commit provider credentials
+.env
+*.key
+
+# OS
+.DS_Store
